@@ -1,6 +1,6 @@
 Name:           SDL2
-Version:        2.0.8
-Release:        7%{?dist}
+Version:        2.0.10
+Release:        2%{?dist}
 Summary:        Cross-platform multimedia library
 
 %if 0%{?fedora}
@@ -13,7 +13,11 @@ Source0:        http://www.libsdl.org/release/%{name}-%{version}.tar.gz
 Source1:        SDL_config.h
 
 Patch0:         multilib.patch
+# ptrdiff_t is not the same as khronos defines on 32bit arches
+Patch1:         SDL2-2.0.9-khrplatform.patch
+Patch2:         CVE-2019-13616-validate_image_size_when_loading_BMP_files.patch
 
+BuildRequires:	gcc
 BuildRequires:  alsa-lib-devel
 BuildRequires:  mesa-libGL-devel
 BuildRequires:  mesa-libGLU-devel
@@ -80,7 +84,7 @@ Static libraries for SDL2.
 %prep
 %autosetup -p1
 # Compilation without ESD
-sed -i -e 's/.*AM_PATH_ESD.*//' configure.in
+sed -i -e 's/.*AM_PATH_ESD.*//' configure.ac
 sed -i -e 's/\r//g' TODO.txt README.txt WhatsNew.txt BUGS.txt COPYING.txt CREDITS.txt README-SDL.txt
 
 %build
@@ -144,6 +148,18 @@ rm -vf %{buildroot}%{_libdir}/*.la
 %{_libdir}/lib*.a
 
 %changelog
+* Fri Nov 22 2019 Wim Taymans <wtaymans@redhat.com> - 2.0.10-2
+- Fix CVE-2019-13616 SDL: heap-based buffer overflow in SDL blit
+  functions in video/SDL_blit*.c
+- Resolves: rhbz#1756279
+
+* Tue Nov 12 2019 Wim Taymans <wtaymans@redhat.com> - 2.0.10-1
+- Update to 2.0.10
+- Resolves: rhbz#1751780
+
+* Fri Feb 15 2019 Tom Callaway <spot@fedoraproject.org> - 2.0.9-3
+- use khrplatform defines, not ptrdiff_t
+
 * Tue Aug 14 2018 Wim Taymans <wtaymans@redhat.com> - 2.0.8-7
 - Disable jack
 
