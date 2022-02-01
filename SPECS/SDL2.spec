@@ -1,20 +1,36 @@
+# For the generated library symbol suffix
+%if 0%{?__isa_bits} == 32
+%global libsymbolsuffix %{nil}
+%else
+%global libsymbolsuffix ()(%{__isa_bits}bit)
+%endif
+
+# For declaring rich dependency on libdecor
+%global libdecor_majver 0
+
 Name:           SDL2
-Version:        2.0.16
-Release:        4%{?dist}
+Version:        2.0.18
+Release:        1%{?dist}
 Summary:        Cross-platform multimedia library
 License:        zlib and MIT
 URL:            http://www.libsdl.org/
 Source0:        http://www.libsdl.org/release/%{name}-%{version}.tar.gz
 Source1:        SDL_config.h
+Source2:        SDL_revision.h
 
 Patch0:         multilib.patch
 # ptrdiff_t is not the same as khronos defines on 32bit arches
 Patch1:         SDL2-2.0.9-khrplatform.patch
 
-# Proposed upstream
-## From: https://github.com/libsdl-org/SDL/pull/4622
-Patch0101:      SDL2-2.0.16-PR4622.patch
+# Backports from upstream
+## From: https://github.com/libsdl-org/SDL/commit/e2ade2bfc46d915cd306c63c830b81d800b2575f
+Patch100:       SDL2-2.0.18-Fix-build-against-wayland-1.20.patch
 
+# Proposed upstream
+## From: https://github.com/libsdl-org/SDL/pull/5171
+Patch500:       PR5171-split-static-cmake-targets.patch
+
+BuildRequires:  git-core
 BuildRequires:  cmake
 BuildRequires:  make
 BuildRequires:  gcc
@@ -45,7 +61,7 @@ BuildRequires:  pkgconfig(dbus-1)
 # IBus
 BuildRequires:  pkgconfig(ibus-1.0)
 # Wayland
-#BuildRequires:  pkgconfig(libdecor-0)
+BuildRequires:  pkgconfig(libdecor-%{libdecor_majver})
 BuildRequires:  pkgconfig(wayland-client)
 BuildRequires:  pkgconfig(wayland-egl)
 BuildRequires:  pkgconfig(wayland-cursor)
@@ -58,6 +74,9 @@ BuildRequires:  vulkan-devel
 BuildRequires:  mesa-libgbm-devel
 BuildRequires:  libdrm-devel
 
+# Ensure libdecor is pulled in when libwayland-client is (rhbz#1992804)
+Requires:       (libdecor-%{libdecor_majver}.so.%{libdecor_majver}%{libsymbolsuffix} if libwayland-client)
+
 %description
 Simple DirectMedia Layer (SDL) is a cross-platform multimedia library designed
 to provide fast access to the graphics frame buffer and audio device.
@@ -68,8 +87,6 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       mesa-libEGL-devel%{?_isa}
 Requires:       mesa-libGLES-devel%{?_isa}
 Requires:       libX11-devel%{?_isa}
-# Needed to keep CMake happy
-Requires:       %{name}-static%{?_isa} = %{version}-%{release}
 
 %description devel
 Simple DirectMedia Layer (SDL) is a cross-platform multimedia library designed
@@ -79,12 +96,14 @@ developing SDL applications.
 
 %package static
 Summary:        Static libraries for SDL2
+# Needed to keep CMake happy
+Requires:       %{name}-devel%{?_isa} = %{version}-%{release}
 
 %description static
 Static libraries for SDL2.
 
 %prep
-%autosetup -p1
+%autosetup -S git
 sed -i -e 's/\r//g' TODO.txt README.md WhatsNew.txt BUGS.txt LICENSE.txt CREDITS.txt README-SDL.txt
 
 %build
@@ -93,23 +112,23 @@ export LDFLAGS="%{shrink:%{build_ldflags}}"
 
 %cmake \
     -DSDL_DLOPEN=ON \
-    -DVIDEO_KMSDRM=ON \
-    -DARTS=OFF \
-    -DESD=OFF \
-    -DNAS=OFF \
-    -DPULSEAUDIO_SHARED=ON \
-    -DJACK_SHARED=ON \
-    -DPIPEWIRE_SHARED=ON \
-    -DALSA=ON \
-    -DVIDEO_WAYLAND=ON \
-    -DLIBDECOR_SHARED=ON \
-    -DVIDEO_VULKAN=ON \
-    -DSSE3=OFF \
-    -DRPATH=OFF \
+    -DSDL_VIDEO_KMSDRM=ON \
+    -DSDL_ARTS=OFF \
+    -DSDL_ESD=OFF \
+    -DSDL_NAS=OFF \
+    -DSDL_PULSEAUDIO_SHARED=ON \
+    -DSDL_JACK_SHARED=ON \
+    -DSDL_PIPEWIRE_SHARED=ON \
+    -DSDL_ALSA=ON \
+    -DSDL_VIDEO_WAYLAND=ON \
+    -DSDL_LIBDECOR_SHARED=ON \
+    -DSDL_VIDEO_VULKAN=ON \
+    -DSDL_SSE3=OFF \
+    -DSDL_RPATH=OFF \
     -DSDL_STATIC=ON \
     -DSDL_STATIC_PIC=ON \
 %ifarch ppc64le
-    -DALTIVEC=OFF \
+    -DSDL_ALTIVEC=OFF \
 %endif
 
 %cmake_build
@@ -122,6 +141,11 @@ export LDFLAGS="%{shrink:%{build_ldflags}}"
 mv %{buildroot}%{_includedir}/SDL2/SDL_config.h %{buildroot}%{_includedir}/SDL2/SDL_config-%{_arch}.h
 install -p -m 644 %{SOURCE1} %{buildroot}%{_includedir}/SDL2/SDL_config.h
 
+# Rename SDL_revision.h to SDL_revision-<arch>.h to avoid file conflicts on
+# multilib systems and install SDL_revision.h wrapper
+# TODO: Figure out how in the hell the SDL_REVISION changes between architectures on the same SRPM.
+mv %{buildroot}%{_includedir}/SDL2/SDL_revision.h %{buildroot}%{_includedir}/SDL2/SDL_revision-%{_arch}.h
+install -p -m 644 %{SOURCE2} %{buildroot}%{_includedir}/SDL2/SDL_revision.h
 
 %files
 %license LICENSE.txt
@@ -133,15 +157,30 @@ install -p -m 644 %{SOURCE1} %{buildroot}%{_includedir}/SDL2/SDL_config.h
 %{_bindir}/*-config
 %{_libdir}/lib*.so
 %{_libdir}/pkgconfig/sdl2.pc
-%{_libdir}/cmake/SDL2/
+%dir %{_libdir}/cmake/SDL2
+%{_libdir}/cmake/SDL2/SDL2Config*.cmake
+%{_libdir}/cmake/SDL2/SDL2Targets*.cmake
 %{_includedir}/SDL2
 %{_datadir}/aclocal/*
 
 %files static
 %license LICENSE.txt
 %{_libdir}/lib*.a
+%{_libdir}/cmake/SDL2/SDL2mainTargets*.cmake
+%{_libdir}/cmake/SDL2/SDL2staticTargets*.cmake
 
 %changelog
+* Tue Jan 04 2022 Neal Gompa <ngompa@centosproject.org> - 2.0.18-1
+- Update to 2.0.18
+  Resolves: rhbz#2028076
+- Fix multilib conflict with SDL_revision.h (rhbz#2008838)
+- Backport fix for building against wayland-1.20+
+- Add patch to split SDL2 CMake targets for static libraries (rhbz#1965359)
+
+* Wed Dec 01 2021 Neal Gompa <ngompa@centosproject.org> - 2.0.16-5
+- Re-enable libdecor support now that it's available in RHEL 9
+  Resolves: rhbz#2003471
+
 * Thu Aug 26 2021 Wim Taymans <wtaymans@redhat.com> - 2.0.16-4
 - Build with SDL_STATIC_PIC and SDL_STATIC to actually make the
   static version of SDL2
