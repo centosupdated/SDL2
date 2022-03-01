@@ -9,8 +9,8 @@
 %global libdecor_majver 0
 
 Name:           SDL2
-Version:        2.0.18
-Release:        1%{?dist}
+Version:        2.0.20
+Release:        2%{?dist}
 Summary:        Cross-platform multimedia library
 License:        zlib and MIT
 URL:            http://www.libsdl.org/
@@ -22,13 +22,22 @@ Patch0:         multilib.patch
 # ptrdiff_t is not the same as khronos defines on 32bit arches
 Patch1:         SDL2-2.0.9-khrplatform.patch
 
-# Backports from upstream
-## From: https://github.com/libsdl-org/SDL/commit/e2ade2bfc46d915cd306c63c830b81d800b2575f
-Patch100:       SDL2-2.0.18-Fix-build-against-wayland-1.20.patch
+# Wayland backports
+# From git format-patch release-2.0.20..68dd84f1de159b2e6ae1d5a23f842ee87f8a175a src/video/wayland/
+Patch0101:      0001-wayland-Convert-URI-to-local-path-for-DropFile.patch
+Patch0102:      0002-wayland-Avoid-spurious-resize-events.patch
+Patch0103:      0003-wayland-Fix-building-with-SDL_OPENGL-OFF.patch
+Patch0104:      0004-wayland-Avoid-calling-SetFullscreen-in-libdecor-Show.patch
+Patch0105:      0005-wayland-Detach-hidden-surfaces-in-HideWindow-not-Sho.patch
+Patch0106:      0006-wayland-Call-SetFullscreen-directly-in-ShowWindow.patch
+Patch0107:      0007-wayland-Try-to-avoid-committing-before-the-window-is.patch
+Patch0108:      0008-wayland-Fix-SDL_SetWindowSize-being-dropped-right-af.patch
+Patch0109:      0009-wayland-Round-the-refresh-rate-rather-than-truncatin.patch
+Patch0110:      0010-Fix-text_input_v3-preedit-string.patch
+Patch0111:      0011-Only-generate-key-repetition-for-keys-that-should-re.patch
 
-# Proposed upstream
-## From: https://github.com/libsdl-org/SDL/pull/5171
-Patch500:       PR5171-split-static-cmake-targets.patch
+# From: https://github.com/libsdl-org/SDL/commit/8ceba27d6291f1195e13608033ec439aec621fc6
+Patch0199:      0001-video-Prefer-Wayland-over-X11.patch
 
 BuildRequires:  git-core
 BuildRequires:  cmake
@@ -87,6 +96,8 @@ Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       mesa-libEGL-devel%{?_isa}
 Requires:       mesa-libGLES-devel%{?_isa}
 Requires:       libX11-devel%{?_isa}
+# Conflict with versions before libSDLmain moved here
+Conflicts:      %{name}-static < 2.0.18-2
 
 %description devel
 Simple DirectMedia Layer (SDL) is a cross-platform multimedia library designed
@@ -98,6 +109,8 @@ developing SDL applications.
 Summary:        Static libraries for SDL2
 # Needed to keep CMake happy
 Requires:       %{name}-devel%{?_isa} = %{version}-%{release}
+# Conflict with versions before libSDLmain moved to -devel
+Conflicts:      %{name}-devel < 2.0.18-2
 
 %description static
 Static libraries for SDL2.
@@ -156,20 +169,34 @@ install -p -m 644 %{SOURCE2} %{buildroot}%{_includedir}/SDL2/SDL_revision.h
 %doc README.md TODO.txt WhatsNew.txt
 %{_bindir}/*-config
 %{_libdir}/lib*.so
+%{_libdir}/libSDL2main.a
 %{_libdir}/pkgconfig/sdl2.pc
 %dir %{_libdir}/cmake/SDL2
 %{_libdir}/cmake/SDL2/SDL2Config*.cmake
 %{_libdir}/cmake/SDL2/SDL2Targets*.cmake
+%{_libdir}/cmake/SDL2/SDL2mainTargets*.cmake
 %{_includedir}/SDL2
 %{_datadir}/aclocal/*
 
 %files static
 %license LICENSE.txt
-%{_libdir}/lib*.a
-%{_libdir}/cmake/SDL2/SDL2mainTargets*.cmake
+%{_libdir}/libSDL2.a
 %{_libdir}/cmake/SDL2/SDL2staticTargets*.cmake
 
 %changelog
+* Tue Feb 08 2022 Neal Gompa <ngompa@centosproject.org> - 2.0.20-2
+- Backport Wayland fixes with Wayland-by-default from upstream
+  Resolves: rhbz#2051963
+
+* Tue Jan 11 2022 Neal Gompa <ngompa@centosproject.org> - 2.0.20-1
+- Update to 2.0.20
+  Resolves: rhbz#2039137
+- Drop backported patches included in this release
+
+* Fri Jan 07 2022 Neal Gompa <ngompa@centosproject.org> - 2.0.18-2
+- Move libSDL2main to -devel and refresh split CMake target patch
+  Resolves: rhbz#2038390
+
 * Tue Jan 04 2022 Neal Gompa <ngompa@centosproject.org> - 2.0.18-1
 - Update to 2.0.18
   Resolves: rhbz#2028076
