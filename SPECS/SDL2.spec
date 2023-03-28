@@ -9,8 +9,8 @@
 %global libdecor_majver 0
 
 Name:           SDL2
-Version:        2.0.20
-Release:        2%{?dist}
+Version:        2.26.0
+Release:        1%{?dist}
 Summary:        Cross-platform multimedia library
 License:        zlib and MIT
 URL:            http://www.libsdl.org/
@@ -19,25 +19,8 @@ Source1:        SDL_config.h
 Source2:        SDL_revision.h
 
 Patch0:         multilib.patch
-# ptrdiff_t is not the same as khronos defines on 32bit arches
-Patch1:         SDL2-2.0.9-khrplatform.patch
-
-# Wayland backports
-# From git format-patch release-2.0.20..68dd84f1de159b2e6ae1d5a23f842ee87f8a175a src/video/wayland/
-Patch0101:      0001-wayland-Convert-URI-to-local-path-for-DropFile.patch
-Patch0102:      0002-wayland-Avoid-spurious-resize-events.patch
-Patch0103:      0003-wayland-Fix-building-with-SDL_OPENGL-OFF.patch
-Patch0104:      0004-wayland-Avoid-calling-SetFullscreen-in-libdecor-Show.patch
-Patch0105:      0005-wayland-Detach-hidden-surfaces-in-HideWindow-not-Sho.patch
-Patch0106:      0006-wayland-Call-SetFullscreen-directly-in-ShowWindow.patch
-Patch0107:      0007-wayland-Try-to-avoid-committing-before-the-window-is.patch
-Patch0108:      0008-wayland-Fix-SDL_SetWindowSize-being-dropped-right-af.patch
-Patch0109:      0009-wayland-Round-the-refresh-rate-rather-than-truncatin.patch
-Patch0110:      0010-Fix-text_input_v3-preedit-string.patch
-Patch0111:      0011-Only-generate-key-repetition-for-keys-that-should-re.patch
-
-# From: https://github.com/libsdl-org/SDL/commit/8ceba27d6291f1195e13608033ec439aec621fc6
-Patch0199:      0001-video-Prefer-Wayland-over-X11.patch
+# Prefer Wayland by default
+Patch1:         SDL2-2.0.22-prefer-wayland.patch
 
 BuildRequires:  git-core
 BuildRequires:  cmake
@@ -55,10 +38,10 @@ BuildRequires:  libXi-devel
 BuildRequires:  libXrandr-devel
 BuildRequires:  libXrender-devel
 BuildRequires:  libXScrnSaver-devel
-BuildRequires:  libusb-devel
 BuildRequires:  libXinerama-devel
 BuildRequires:  libXcursor-devel
 BuildRequires:  systemd-devel
+BuildRequires:  pkgconfig(libusb-1.0)
 # PulseAudio
 BuildRequires:  pkgconfig(libpulse-simple)
 # Jack
@@ -177,6 +160,8 @@ install -p -m 644 %{SOURCE2} %{buildroot}%{_includedir}/SDL2/SDL_revision.h
 %{_libdir}/cmake/SDL2/SDL2mainTargets*.cmake
 %{_includedir}/SDL2
 %{_datadir}/aclocal/*
+%{_libdir}/libSDL2_test.a
+%{_libdir}/cmake/SDL2/SDL2testTargets*.cmake
 
 %files static
 %license LICENSE.txt
@@ -184,6 +169,11 @@ install -p -m 644 %{SOURCE2} %{buildroot}%{_includedir}/SDL2/SDL_revision.h
 %{_libdir}/cmake/SDL2/SDL2staticTargets*.cmake
 
 %changelog
+* Mon Aug 21 2022 Neal Gompa <ngompa@centosproject.org> - 2.26.0-1
+- Update to 2.26.0
+  Resolves: rhbz#2051959
+- Drop backported patches included in this release
+
 * Tue Feb 08 2022 Neal Gompa <ngompa@centosproject.org> - 2.0.20-2
 - Backport Wayland fixes with Wayland-by-default from upstream
   Resolves: rhbz#2051963
