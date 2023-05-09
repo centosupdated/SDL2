@@ -1,14 +1,23 @@
-From 8ceba27d6291f1195e13608033ec439aec621fc6 Mon Sep 17 00:00:00 2001
-From: Ethan Lee <flibitijibibo@gmail.com>
-Date: Sat, 17 Apr 2021 12:07:38 -0400
-Subject: [PATCH] video: Prefer Wayland over X11
+From 68d8a2c6b4f732920df40bd79dc3c18b71a4a349 Mon Sep 17 00:00:00 2001
+From: Neal Gompa <ngompa@fedoraproject.org>
+Date: Fri, 29 Apr 2022 23:39:39 -0400
+Subject: [PATCH] Revert "Revert "video: Prefer Wayland over X11""
 
+For Fedora/RHEL, we want to continue using Wayland by default.
+
+The majority of issues around Wayland by default seem to center
+around cases that are issues for the Steam Runtime's bundled
+copy of SDL and proprietary games that depend on that runtime.
+
+These issues do not apply to us.
+
+This reverts commit 254fcc90eb22bb159ab365ad956222a9c5632841.
 ---
  src/video/SDL_video.c | 24 ++++++++++++------------
  1 file changed, 12 insertions(+), 12 deletions(-)
 
 diff --git a/src/video/SDL_video.c b/src/video/SDL_video.c
-index dac8d1cc9..d3fe65502 100644
+index 2b896c44b..6f31f4c9e 100644
 --- a/src/video/SDL_video.c
 +++ b/src/video/SDL_video.c
 @@ -61,12 +61,12 @@ static VideoBootStrap *bootstrap[] = {
@@ -27,7 +36,7 @@ index dac8d1cc9..d3fe65502 100644
  #if SDL_VIDEO_DRIVER_VIVANTE
      &VIVANTE_bootstrap,
  #endif
-@@ -4249,12 +4249,12 @@ SDL_IsScreenKeyboardShown(SDL_Window *window)
+@@ -4275,12 +4275,12 @@ SDL_IsScreenKeyboardShown(SDL_Window *window)
  #if SDL_VIDEO_DRIVER_UIKIT
  #include "uikit/SDL_uikitmessagebox.h"
  #endif
@@ -43,7 +52,7 @@ index dac8d1cc9..d3fe65502 100644
  #if SDL_VIDEO_DRIVER_HAIKU
  #include "haiku/SDL_bmessagebox.h"
  #endif
-@@ -4362,17 +4362,17 @@ SDL_ShowMessageBox(const SDL_MessageBoxData *messageboxdata, int *buttonid)
+@@ -4388,17 +4388,17 @@ SDL_ShowMessageBox(const SDL_MessageBoxData *messageboxdata, int *buttonid)
          retval = 0;
      }
  #endif
@@ -68,5 +77,5 @@ index dac8d1cc9..d3fe65502 100644
      }
  #endif
 -- 
-2.34.1
+2.35.1
 
